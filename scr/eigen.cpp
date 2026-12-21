@@ -97,6 +97,10 @@ void Data::eigenDecomposition( const MatrixXf &X, const float &prop, VectorXf &e
 }
 
 MatrixXf Data::generateLDmatrixPerBlock(const string &bedFile, const vector<string> &snplists){
+    // Called concurrently for disjoint LD blocks. incj and inck are local
+    // column indices, so they cannot address the shared snp2pq vector.
+    // This path needs per-SNP metadata and the returned LD matrix only.
+    // In particular, never resize the shared ZPZdiag for a block.
     int numSnpInRange = snplists.size();
     IndInfo *indi = NULL;
     SnpInfo *snpj = NULL;
@@ -186,9 +190,9 @@ MatrixXf Data::generateLDmatrixPerBlock(const string &bedFile, const vector<stri
         
         // compute allele frequency
         snpj->af = 0.5f*mean;
-        snp2pq[incj] = snpj->twopq = 2.0f*snpj->af*(1.0f-snpj->af);
+        snpj->twopq = 2.0f*snpj->af*(1.0f-snpj->af);
         
-        if (snp2pq[incj]==0) throw ("Error: " + snpj->ID + " is a fixed SNP (MAF=0)!");
+        if (snpj->twopq==0) throw ("Error: " + snpj->ID + " is a fixed SNP (MAF=0)!");
         
         Dtmp[incj] = Gadget::calcVariance(ZP.row(incj))*numKeptInds;
         
@@ -198,8 +202,6 @@ MatrixXf Data::generateLDmatrixPerBlock(const string &bedFile, const vector<stri
     }
     
     fclose(in1);
-    
-    ZPZdiag = ZP.rowwise().squaredNorm();
     
     //////////////////////////////////////////////////////
     // Step 2. read in the bed file again to compute Z'Z
@@ -262,9 +264,9 @@ MatrixXf Data::generateLDmatrixPerBlock(const string &bedFile, const vector<stri
             
             // compute allele frequency
             snpk->af = 0.5f*mean;
-            snp2pq[inck] = snpk->twopq = 2.0f*snpk->af*(1.0f-snpk->af);
+            snpk->twopq = 2.0f*snpk->af*(1.0f-snpk->af);
             
-            if (snp2pq[inck]==0) throw ("Error: " + snpk->ID + " is a fixed SNP (MAF=0)!");
+            if (snpk->twopq==0) throw ("Error: " + snpk->ID + " is a fixed SNP (MAF=0)!");
             Dtmp[inck] = Gadget::calcVariance(Zk.row(inck))*numKeptInds;
             Zk = (Zk.array() - Zk.mean())/sqrt(Dtmp[inck]);
             denseZPZ.col(inck) = ZP * Zk;
@@ -313,9 +315,9 @@ MatrixXf Data::generateLDmatrixPerBlock(const string &bedFile, const vector<stri
             
             // compute allele frequency
             snpk->af = 0.5f*mean;
-            snp2pq[inck] = snpk->twopq = 2.0f*snpk->af*(1.0f-snpk->af);
+            snpk->twopq = 2.0f*snpk->af*(1.0f-snpk->af);
             
-            if (snp2pq[inck]==0) throw ("Error: " + snpk->ID + " is a fixed SNP (MAF=0)!");
+            if (snpk->twopq==0) throw ("Error: " + snpk->ID + " is a fixed SNP (MAF=0)!");
 
             Dtmp[inck] = Gadget::calcVariance(Zk)*numKeptInds;
 

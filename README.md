@@ -142,3 +142,13 @@ For inquiries, please contact: **Jian Zeng** <j.zeng@uq.edu.au>
 ### Version
 
 Current version: **2.5.5** (Last updated: December 12, 2025)
+
+### Check block LD construction
+
+From the project root run `python3 tests/block_ld.py scr/gctb` with a compiled
+OpenMP binary. The test builds 64 disjoint, uneven blocks from a deterministic
+synthetic BED panel. It checks coverage, dimensions and correlation values,
+then compares all generated files across serial and repeated four-thread
+builds. Use `--reference /path/to/previous/gctb` for a serial reference from
+an earlier build with the same toolchain. This test covers LD generation
+from individual genotypes. It does not exercise eigen decomposition or MCMC.
